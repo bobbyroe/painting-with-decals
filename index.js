@@ -17,21 +17,25 @@ renderer.setAnimationLoop(animate);
 document.body.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
-
+scene.background = new THREE.Color(0x101010);
 const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 1, 1000);
 camera.position.z = 120;
 
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.minDistance = 50;
 controls.maxDistance = 200;
-// controls.enableDamping = true;
+controls.enableDamping = true;
+function enableOrbitCtrls(enabled) {
+  controls.enabled = enabled;
+}
 
 const intersection = {
   intersects: false,
   point: new THREE.Vector3(),
   normal: new THREE.Vector3()
 };
-const mouse = new THREE.Vector2();
+const mousePos = new THREE.Vector2();
+let isPointerDown = false;
 const intersects = [];
 
 const textureLoader = new THREE.TextureLoader();
@@ -41,8 +45,6 @@ const brushes = [
   textureLoader.load('../assets/textures/brushes/s3.png'),
   textureLoader.load('../assets/textures/brushes/s4.png')
 ];
-
-// decalDiffuse.colorSpace = THREE.SRGBColorSpace;
 
 const decalMaterial = new THREE.MeshLambertMaterial({
   transparent: true,
@@ -54,7 +56,6 @@ const decalMaterial = new THREE.MeshLambertMaterial({
 });
 
 const decals = [];
-let mouseHelper;
 const position = new THREE.Vector3();
 const orientation = new THREE.Euler();
 const size = new THREE.Vector3(10, 10, 10);
@@ -88,45 +89,48 @@ loadAsaroHead();
 
 raycaster = new THREE.Raycaster();
 
-mouseHelper = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 10), new THREE.MeshNormalMaterial());
+const mouseHelper = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 10), new THREE.MeshNormalMaterial());
 mouseHelper.visible = false;
 scene.add(mouseHelper);
 
-let moved = false;
 
-controls.addEventListener('change', () => moved = true);
-
-window.addEventListener('pointerdown', () => moved = false);
-window.addEventListener('pointerup', function (event) {
-  if (moved === false) {
-    checkIntersection(event.clientX, event.clientY);
-
-    if (intersection.intersects) shoot();
+window.addEventListener('pointerdown', (evt) => {
+  mousePos.set(
+    (evt.clientX / window.innerWidth) * 2 - 1,
+    -(evt.clientY / window.innerHeight) * 2 + 1
+  );
+  handleRaycast();
+  if (intersection.intersects) {
+    enableOrbitCtrls(false);
+    shoot();
+  }
+  isPointerDown = true;
+});
+window.addEventListener('pointerup', () => {
+  enableOrbitCtrls(true);
+  isPointerDown = false;
+});
+window.addEventListener('pointermove', function (evt) {
+  mousePos.set(
+    (evt.clientX / window.innerWidth) * 2 - 1,
+    -(evt.clientY / window.innerHeight) * 2 + 1
+  );
+  handleRaycast();
+  if (intersection.intersects && isPointerDown === true) {
+    enableOrbitCtrls(false);
+    shoot();
   }
 });
-window.addEventListener('pointermove', function (event) {
 
-  if (event.isPrimary) {
-    checkIntersection(event.clientX, event.clientY);
-  }
-});
-
-function checkIntersection(x, y) {
-
-  if (mesh === undefined) return;
-
-  mouse.x = (x / window.innerWidth) * 2 - 1;
-  mouse.y = - (y / window.innerHeight) * 2 + 1;
-
-  raycaster.setFromCamera(mouse, camera);
+function handleRaycast() {
+  raycaster.setFromCamera(mousePos, camera);
   raycaster.intersectObject(mesh, false, intersects);
-
   if (intersects.length > 0) {
-
     const p = intersects[0].point;
     mouseHelper.position.copy(p);
     intersection.point.copy(p);
 
+    // NORMAL / HELPER STUFF
     const normalMatrix = new THREE.Matrix3().getNormalMatrix(mesh.matrixWorld);
 
     const n = intersects[0].face.normal.clone();
@@ -147,9 +151,7 @@ function checkIntersection(x, y) {
     intersects.length = 0;
 
   } else {
-
     intersection.intersects = false;
-
   }
 }
 
@@ -159,25 +161,25 @@ function loadAsaroHead() {
   loader.load('../assets/models/asaro_head.obj', function (obj) {
     mesh = obj.children[0];
     mesh.geometry.center();
-    mesh.material = new THREE.MeshLambertMaterial({ 
-      // color: 0x000,
+    mesh.material = new THREE.MeshBasicMaterial({
+      color: 0x000000,
       transparent: true,
-      opacity: 0.0,
+      opacity: 1,
     });
     // LINES
-    const lineMat = new LineMaterial({
-      color: 0xffffff,
-      linewidth: 0.2,
-      transparent: true,
-      opacity: 0.5,
-      worldUnits: true,
-    });
-    const edges = new THREE.EdgesGeometry( mesh.geometry, 2); 
-    const lineGeo = new LineSegmentsGeometry();
-    lineGeo.fromEdgesGeometry(edges);
-    const lines = new Line2(lineGeo, lineMat);
-    // lines.scale.setScalar(1.01);
-    mesh.add(lines);
+    // const lineMat = new LineMaterial({
+    //   color: 0xffffff,
+    //   linewidth: 0.2,
+    //   transparent: true,
+    //   opacity: 0.5,
+    //   worldUnits: true,
+    // });
+    // const edges = new THREE.EdgesGeometry( mesh.geometry, 2); 
+    // const lineGeo = new LineSegmentsGeometry();
+    // lineGeo.fromEdgesGeometry(edges);
+    // const lines = new Line2(lineGeo, lineMat);
+    // // lines.scale.setScalar(1.01);
+    // mesh.add(lines);
 
     scene.add(mesh);
     mesh.scale.multiplyScalar(40);
@@ -185,7 +187,6 @@ function loadAsaroHead() {
 }
 
 function shoot() {
-
   position.copy(intersection.point);
   orientation.copy(mouseHelper.rotation);
 
@@ -214,9 +215,8 @@ function removeDecals() {
 }
 
 function animate() {
-
   renderer.render(scene, camera);
-  // controls.update();
+  controls.update();
 }
 
 function onWindowResize() {
