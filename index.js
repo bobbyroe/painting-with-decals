@@ -103,21 +103,21 @@ window.addEventListener('pointerdown', (evt) => {
   if (intersection.intersects) {
     enableOrbitCtrls(false);
     shoot();
+    isPointerDown = true;
   }
-  isPointerDown = true;
 });
 window.addEventListener('pointerup', () => {
   enableOrbitCtrls(true);
   isPointerDown = false;
 });
+
 window.addEventListener('pointermove', function (evt) {
   mousePos.set(
     (evt.clientX / window.innerWidth) * 2 - 1,
     -(evt.clientY / window.innerHeight) * 2 + 1
   );
   handleRaycast();
-  if (intersection.intersects && isPointerDown === true) {
-    enableOrbitCtrls(false);
+  if (intersection.intersects && isPointerDown) {
     shoot();
   }
 });
@@ -225,3 +225,10 @@ function onWindowResize() {
   renderer.setSize(window.innerWidth, window.innerHeight);
 }
 window.addEventListener('resize', onWindowResize);
+
+
+window.addEventListener('keydown', function (evt) {
+  if (evt.key === ' ') {
+    mesh.material.opacity = mesh.material.opacity === 1 ? 0.0 : 1;
+  }
+});
