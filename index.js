@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-
+import getLayer from './getLayer.js';
 import { OrbitControls } from 'jsm/controls/OrbitControls.js';
 import { OBJLoader } from 'jsm/loaders/OBJLoader.js';
 import { DecalGeometry } from 'jsm/geometries/DecalGeometry.js';
@@ -17,7 +17,7 @@ renderer.setAnimationLoop(animate);
 document.body.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x101010);
+// scene.background = new THREE.Color(0x101010);
 const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 1, 1000);
 camera.position.z = 120;
 
@@ -60,15 +60,6 @@ const position = new THREE.Vector3();
 const orientation = new THREE.Euler();
 const size = new THREE.Vector3(10, 10, 10);
 
-const params = {
-  minScale: 10,
-  maxScale: 20,
-  rotate: true,
-  clear: function () {
-    removeDecals();
-  }
-};
-
 scene.add(new THREE.AmbientLight(0x666666));
 
 const dirLight1 = new THREE.DirectionalLight(0xffddcc, 3);
@@ -79,13 +70,19 @@ const dirLight2 = new THREE.DirectionalLight(0xccccff, 3);
 dirLight2.position.set(- 1, 0.75, - 0.5);
 scene.add(dirLight2);
 
+// helper line
 const geometry = new THREE.BufferGeometry();
 geometry.setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
-
-line = new THREE.Line(geometry, new THREE.LineBasicMaterial());
+geometry.setAttribute('color', new THREE.Float32BufferAttribute([0, 0, 0, 1, 1, 1], 3));
+const lineMat = new THREE.LineBasicMaterial({
+  transparent: true,
+  opacity: 1,
+  vertexColors: true
+});
+line = new THREE.Line(geometry, lineMat);
 scene.add(line);
 
-loadAsaroHead();
+loadModel();
 
 raycaster = new THREE.Raycaster();
 
@@ -135,7 +132,7 @@ function handleRaycast() {
 
     const n = intersects[0].face.normal.clone();
     n.applyNormalMatrix(normalMatrix);
-    n.multiplyScalar(10);
+    n.multiplyScalar(5);
     n.add(intersects[0].point);
 
     intersection.normal.copy(intersects[0].face.normal);
@@ -155,7 +152,7 @@ function handleRaycast() {
   }
 }
 
-function loadAsaroHead() {
+function loadModel() {
 
   const loader = new OBJLoader();
   loader.load('../assets/models/asaro_head.obj', function (obj) {
@@ -190,9 +187,11 @@ function shoot() {
   position.copy(intersection.point);
   orientation.copy(mouseHelper.rotation);
 
-  if (params.rotate) orientation.z = Math.random() * 2 * Math.PI;
+  orientation.z = Math.random() * 2 * Math.PI;
 
-  const scale = params.minScale + Math.random() * (params.maxScale - params.minScale);
+  const minScale = 10;
+  const maxScale = 20;
+  const scale = minScale + Math.random() * (maxScale - minScale);
   size.set(scale, scale, scale);
 
   const material = decalMaterial.clone();
@@ -203,16 +202,19 @@ function shoot() {
   m.renderOrder = decals.length; // give decals a fixed render order
 
   decals.push(m);
-
   mesh.attach(m);
 }
 
-function removeDecals() {
-  decals.forEach(function (d) {
-    mesh.remove(d);
-  });
-  decals.length = 0;
-}
+const bgGradient = getLayer({ 
+  
+  hue: 0.6,
+  numSprites: 18,
+  opacity: 0.05,
+  radius: 80,
+  size: 160,
+  z: -100,
+});
+scene.add(bgGradient);
 
 function animate() {
   renderer.render(scene, camera);
@@ -225,7 +227,6 @@ function onWindowResize() {
   renderer.setSize(window.innerWidth, window.innerHeight);
 }
 window.addEventListener('resize', onWindowResize);
-
 
 window.addEventListener('keydown', function (evt) {
   if (evt.key === ' ') {
