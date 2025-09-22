@@ -18,29 +18,6 @@ function enableOrbitCtrls(enabled) {
   controls.enabled = enabled;
 }
 
-// set-up decal
-const textureLoader = new THREE.TextureLoader();
-const brushes = [
-  textureLoader.load('../assets/textures/brushes/s1.png'),
-  textureLoader.load('../assets/textures/brushes/s2.png'),
-  textureLoader.load('../assets/textures/brushes/s3.png'),
-  textureLoader.load('../assets/textures/brushes/s4.png')
-];
-
-const decalMaterial = new THREE.MeshLambertMaterial({
-  transparent: true,
-  depthTest: true,
-  depthWrite: false,
-  polygonOffset: true,
-  polygonOffsetFactor: -4,
-  wireframe: false
-});
-
-const decals = [];
-const position = new THREE.Vector3();
-const orientation = new THREE.Euler();
-const size = new THREE.Vector3(10, 10, 10);
-
 scene.add(new THREE.AmbientLight(0x666666));
 
 const dirLight1 = new THREE.DirectionalLight(0xffddcc, 3);
@@ -64,8 +41,52 @@ mesh.material = new THREE.MeshBasicMaterial({
 mesh.scale.multiplyScalar(3);
 scene.add(mesh);
 
+// set-up decal
+const textureLoader = new THREE.TextureLoader();
+const brushes = [
+  textureLoader.load('../assets/textures/brushes/s1.png'),
+  textureLoader.load('../assets/textures/brushes/s2.png'),
+  textureLoader.load('../assets/textures/brushes/s3.png'),
+  textureLoader.load('../assets/textures/brushes/s4.png')
+];
+
+const decalMaterial = new THREE.MeshLambertMaterial({
+  transparent: true,
+  depthTest: true,
+  depthWrite: false,
+  polygonOffset: true,
+  polygonOffsetFactor: -4,
+  wireframe: false
+});
+
+const decals = [];
+const position = new THREE.Vector3();
+const orientation = new THREE.Euler();
+const size = new THREE.Vector3();
+
+function addStroke() {
+  const material = decalMaterial.clone();
+  material.map = brushes[Math.floor(Math.random() * brushes.length)];
+  material.color.setHex(Math.random() * 0xffffff);
+
+  position.copy(intersection.point);
+  orientation.copy(mouseHelper.rotation);
+  orientation.z = Math.random() * 2 * Math.PI;
+
+  const minScale = 1;
+  const maxScale = 2;
+  const scale = minScale + Math.random() * (maxScale - minScale);
+  size.set(scale, scale, scale);
+
+  const m = new THREE.Mesh(new DecalGeometry(mesh, position, orientation, size), material);
+  m.renderOrder = decals.length; // give decals a fixed render order
+
+  decals.push(m);
+  mesh.attach(m);
+}
+
 const raycaster = new THREE.Raycaster();
-const mouseHelperGeo = new THREE.ConeGeometry(0.15, 0.5, 16);
+const mouseHelperGeo = new THREE.ConeGeometry(0.05, 0.25, 16);
 mouseHelperGeo.rotateX(-Math.PI * 0.5);
 mouseHelperGeo.translate(0, 0, 0.5);
 const mouseHelper = new THREE.Mesh(mouseHelperGeo, new THREE.MeshBasicMaterial());
@@ -73,8 +94,7 @@ scene.add(mouseHelper);
 
 const intersection = {
   intersects: false,
-  point: new THREE.Vector3(),
-  normal: new THREE.Vector3()
+  point: new THREE.Vector3()
 };
 const mousePos = new THREE.Vector2();
 let isPointerDown = false;
@@ -118,13 +138,10 @@ function handleRaycast() {
 
     // NORMAL / HELPER STUFF
     const normalMatrix = new THREE.Matrix3().getNormalMatrix(mesh.matrixWorld);
-
     const n = intersects[0].face.normal.clone();
     n.applyNormalMatrix(normalMatrix);
     n.multiplyScalar(5);
     n.add(intersects[0].point);
-
-    intersection.normal.copy(intersects[0].face.normal);
     mouseHelper.lookAt(n);
 
     intersection.intersects = true;
@@ -133,28 +150,6 @@ function handleRaycast() {
   } else {
     intersection.intersects = false;
   }
-}
-
-function addStroke() {
-  position.copy(intersection.point);
-  orientation.copy(mouseHelper.rotation);
-
-  orientation.z = Math.random() * 2 * Math.PI;
-
-  const minScale = 1;
-  const maxScale = 2;
-  const scale = minScale + Math.random() * (maxScale - minScale);
-  size.set(scale, scale, scale);
-
-  const material = decalMaterial.clone();
-  material.map = brushes[Math.floor(Math.random() * brushes.length)];
-  material.color.setHex(Math.random() * 0xffffff);
-
-  const m = new THREE.Mesh(new DecalGeometry(mesh, position, orientation, size), material);
-  m.renderOrder = decals.length; // give decals a fixed render order
-
-  decals.push(m);
-  mesh.attach(m);
 }
 
 function animate() {
