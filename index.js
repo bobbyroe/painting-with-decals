@@ -44,10 +44,10 @@ scene.add(mesh);
 // set-up decal
 const textureLoader = new THREE.TextureLoader();
 const brushes = [
-  textureLoader.load('../assets/textures/brushes/s1.png'),
-  textureLoader.load('../assets/textures/brushes/s2.png'),
-  textureLoader.load('../assets/textures/brushes/s3.png'),
-  textureLoader.load('../assets/textures/brushes/s4.png')
+  textureLoader.load('./src/brushes/s1.png'),
+  textureLoader.load('./src/brushes/s2.png'),
+  textureLoader.load('./src/brushes/s3.png'),
+  textureLoader.load('./src/brushes/s4.png')
 ];
 
 const decalMaterial = new THREE.MeshLambertMaterial({
