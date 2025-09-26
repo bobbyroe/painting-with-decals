@@ -2,7 +2,7 @@
 
 Learn how to “paint” directly onto 3D models with decals in Three.js! 🎨 In this beginner-friendly tutorial, we’ll use raycasting, textures, and decals to place colorful brush strokes on an OBJ model. These are core building blocks of interactive 3D graphics on the web, perfect for creative coders just starting out. Subscribe for more Three.js lessons and experiments!
 
-Watch the tutorial on [YouTube](https://youtu.be/)
+Watch the tutorial on [YouTube](https://youtu.be/U-49rfq1dsw)
 
 ![image](./decals-shot.png)
 
